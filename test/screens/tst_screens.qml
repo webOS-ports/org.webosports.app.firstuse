@@ -531,11 +531,13 @@ TestCase {
         verify(!restore.checked && !accounts.checked);
         // Nor is anything proprietary downloaded.
         var widevine = findChild(p, "enableWidevine");
+        var legacyMojo = findChild(p, "enableLegacyMojo");
         var legacyPdk = findChild(p, "enableLegacyPdk");
-        verify(widevine !== null && legacyPdk !== null);
-        verify(!widevine.checked && !legacyPdk.checked);
+        verify(widevine !== null && legacyMojo !== null && legacyPdk !== null);
+        verify(!widevine.checked && !legacyMojo.checked && !legacyPdk.checked);
         [[restore, "the restore choice"], [accounts, "the accounts choice"],
-         [widevine, "the Widevine choice"], [legacyPdk, "the legacy games choice"]].forEach(function(w) {
+         [widevine, "the Widevine choice"], [legacyMojo, "the classic apps choice"],
+         [legacyPdk, "the legacy games choice"]].forEach(function(w) {
             // Read whole, and light on the dark page. (On screen once
             // scrolled to, below.)
             expect(w[0].contentItem.width > 0 && w[0].contentItem.height > 0, w[1] + " has no size");
@@ -551,10 +553,12 @@ TestCase {
                                            [accounts, "the accounts choice"],
                                            [later, "the closing words"],
                                            [widevine, "the Widevine choice"],
+                                           [legacyMojo, "the classic apps choice"],
                                            [legacyPdk, "the legacy games choice"]]);
         shot("15-finished-end");
 
-        // The legacy games choice is saved for pdk-install, Widevine's left off.
+        // The legacy games choice is saved for pdk-install; Widevine and the
+        // classic apps are left off.
         mouseClick(legacyPdk);
         verify(legacyPdk.checked, "the legacy games choice did not take a tap");
 
@@ -574,6 +578,7 @@ TestCase {
         verify(handed.beforeDone, "handed off after first use was marked done");
         compare(preference("enableLegacyPdk"), true);
         compare(preference("enableWidevineCdm"), false);
+        compare(preference("enableLegacyMojo"), false);
 
         verify(allProblems.length === 0, allProblems.join("\n"));
     }

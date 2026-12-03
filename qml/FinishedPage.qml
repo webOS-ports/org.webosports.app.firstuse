@@ -36,6 +36,7 @@ BasePage {
     // Opt-ins under "Proprietary", saved as system preferences by main.qml when
     // "Done!" is tapped.
     property alias enableWidevine: widevineBox.checked
+    property alias enableLegacyMojo: legacyMojoBox.checked
     property alias enableLegacyPdk: legacyPdkBox.checked
 
     AppLauncher {
@@ -137,7 +138,6 @@ BasePage {
 
             // Proprietary, closed-source add-ons: off by default, each
             // downloaded when next online, never shipped by LuneOS.
-            // (HP Palm Mojo will join Widevine and the PDK runtime here.)
             Text {
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -162,6 +162,17 @@ BasePage {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 text: "Streaming DRM (Widevine) - Netflix, Prime Video and the like, on 64-bit ARM"
+            }
+
+            // mojo-framework-install (legacy-compat) watches enableLegacyMojo,
+            // asks once more and downloads HP Palm's Mojo frameworks to
+            // /var/lib/mojo-framework.
+            ChoiceBox {
+                id: legacyMojoBox
+                objectName: "enableLegacyMojo"
+                anchors.left: parent.left
+                anchors.right: parent.right
+                text: "Classic webOS apps (Mojo) - HP Palm's app frameworks, so apps made for webOS 1 and 2 run"
             }
 
             // pdk-install (pdk-luneos) watches enableLegacyPdk, asks once
