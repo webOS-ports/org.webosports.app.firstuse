@@ -36,6 +36,7 @@ BasePage {
     // Opt-ins under "Proprietary", saved as system preferences by main.qml when
     // "Done!" is tapped.
     property alias enableWidevine: widevineBox.checked
+    property alias enableLegacyPdk: legacyPdkBox.checked
 
     AppLauncher {
         id: launcher
@@ -135,8 +136,8 @@ BasePage {
             }
 
             // Proprietary, closed-source add-ons: off by default, each
-            // downloaded from its maker when next online, not shipped by LuneOS.
-            // (HP Palm Mojo and the PDK frameworks will join Widevine here.)
+            // downloaded when next online, never shipped by LuneOS.
+            // (HP Palm Mojo will join Widevine and the PDK runtime here.)
             Text {
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -150,7 +151,7 @@ BasePage {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 wrapMode: Text.Wrap
-                text: "Optional closed-source extras, downloaded from their makers when you are next online. Your use of them is subject to their makers' terms."
+                text: "Optional closed-source extras, downloaded when you are next online, not part of LuneOS. Your use of them is subject to their makers' terms."
                 color: "#cccccc"
                 font.pixelSize: FontUtils.sizeToPixels("small")
             }
@@ -161,6 +162,17 @@ BasePage {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 text: "Streaming DRM (Widevine) - Netflix, Prime Video and the like, on 64-bit ARM"
+            }
+
+            // pdk-install (pdk-luneos) watches enableLegacyPdk, asks once
+            // more and downloads HP Palm's libraries and fonts with the rest
+            // of the runtime to /var/lib/pdk.
+            ChoiceBox {
+                id: legacyPdkBox
+                objectName: "enableLegacyPdk"
+                anchors.left: parent.left
+                anchors.right: parent.right
+                text: "Legacy webOS games (PDK) - HP Palm's libraries and fonts, so games made for the Pre and the TouchPad run"
             }
         }
     }
