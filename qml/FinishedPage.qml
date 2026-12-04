@@ -21,6 +21,7 @@ import QtQuick 2.6
 
 import LunaNext.Common 0.1
 import LuneOS.System 1.0
+import LuneOS.Service 1.0
 import QtQuick.Controls 2.0
 import QtQuick.Controls.LuneOS 2.0
 
@@ -42,6 +43,37 @@ BasePage {
     AppLauncher {
         id: launcher
         clientName: "org.webosports.app.firstuse"
+    }
+
+    LunaService {
+        id: service
+        objectName: "finishedService"
+        name: "org.webosports.app.firstuse"
+        usePrivateBus: true
+    }
+
+    // Ticked as stored, so that running First Use again shows what was chosen
+    // before - and "Done!", which saves every box, does not turn it off. Only
+    // ever ticks: a box the owner ticked before the reply came stays ticked.
+    Component.onCompleted: service.call("luna://com.palm.systemservice/getPreferences",
+                                        JSON.stringify({ keys: ["enableWidevineCdm", "enableLegacyMojo", "enableLegacyPdk"] }),
+                                        storedChoices, function() { })
+
+    function storedChoices(message) {
+        var reply;
+        try {
+            reply = JSON.parse(message.payload);
+        } catch (e) {
+            return;
+        }
+        if (!reply || reply.returnValue !== true)
+            return;
+        if (reply.enableWidevineCdm === true)
+            widevineBox.checked = true;
+        if (reply.enableLegacyMojo === true)
+            legacyMojoBox.checked = true;
+        if (reply.enableLegacyPdk === true)
+            legacyPdkBox.checked = true;
     }
 
     // On a short screen (the Q25) the words and the accounts button do not
