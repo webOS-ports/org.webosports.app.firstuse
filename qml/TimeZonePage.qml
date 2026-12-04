@@ -26,6 +26,7 @@ import LuneOS.Service 1.0
 import firstuse 1.0
 import QtQml 2.2
 import "js/GlobalState.js" as GlobalState
+import "js/TimeFormat.js" as TimeFormat
 
 
 BasePage {
@@ -53,6 +54,7 @@ BasePage {
 
     LunaService {
         id: service
+        objectName: "timeZoneService"
         name: "org.webosports.app.firstuse"
         usePrivateBus: true
     }
@@ -244,20 +246,14 @@ BasePage {
             currentLocaleLanguage = response.locale.languageCode
         }
 
-        var locale = Qt.locale(currentLocaleLanguage+"_"+currentLocaleCountry)
-
-        //Some can have 24 hr + AM/PM, so we need to check for that.
-        //If it has AM/PM indicator & small h we use HH12, in all other cases HH24
-        if(locale.timeFormat().toUpperCase().indexOf("A") !== -1 && locale.timeFormat().substring(0,1)==="h") {
-               timeFormat = "HH12"
-           }
-           else {
-               timeFormat = "HH24"
-           }
-
-        //We assume that the user would like to use the format that's the default for the locale and country that was selected.
-        if(currentTimeFormat!==timeFormat)
-        {
+        //Keep the format that is stored: the owner may have chosen it, here on an
+        //earlier run or in Settings. The locale page stores the locale's default
+        //whenever the locale is changed, so a new locale still brings its own format.
+        //Only without a usable stored one do we fall back to the locale's default.
+        if (currentTimeFormat === "HH12" || currentTimeFormat === "HH24") {
+            timeFormat = currentTimeFormat
+        } else {
+            timeFormat = TimeFormat.forLocale(currentLocaleLanguage, currentLocaleCountry)
             currentTimeFormat = timeFormat
         }
 
@@ -401,6 +397,7 @@ BasePage {
 
             Switch {
                 id: timeFormatSwitch
+                objectName: "timeFormatSwitch"
                 // Mirrored, so its label comes first and anchors.left puts it
                 // on the right.
                 LayoutMirroring.enabled: true

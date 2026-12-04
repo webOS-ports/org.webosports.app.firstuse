@@ -21,6 +21,7 @@ import QtQuick 2.6
 
 import LunaNext.Common 0.1
 import LuneOS.System 1.0
+import LuneOS.Service 1.0
 import QtQuick.Controls 2.0
 import QtQuick.Controls.LuneOS 2.0
 
@@ -36,10 +37,43 @@ BasePage {
     // Opt-ins under "Proprietary", saved as system preferences by main.qml when
     // "Done!" is tapped.
     property alias enableWidevine: widevineBox.checked
+    property alias enableLegacyMojo: legacyMojoBox.checked
+    property alias enableLegacyPdk: legacyPdkBox.checked
 
     AppLauncher {
         id: launcher
         clientName: "org.webosports.app.firstuse"
+    }
+
+    LunaService {
+        id: service
+        objectName: "finishedService"
+        name: "org.webosports.app.firstuse"
+        usePrivateBus: true
+    }
+
+    // Ticked as stored, so that running First Use again shows what was chosen
+    // before - and "Done!", which saves every box, does not turn it off. Only
+    // ever ticks: a box the owner ticked before the reply came stays ticked.
+    Component.onCompleted: service.call("luna://com.palm.systemservice/getPreferences",
+                                        JSON.stringify({ keys: ["enableWidevineCdm", "enableLegacyMojo", "enableLegacyPdk"] }),
+                                        storedChoices, function() { })
+
+    function storedChoices(message) {
+        var reply;
+        try {
+            reply = JSON.parse(message.payload);
+        } catch (e) {
+            return;
+        }
+        if (!reply || reply.returnValue !== true)
+            return;
+        if (reply.enableWidevineCdm === true)
+            widevineBox.checked = true;
+        if (reply.enableLegacyMojo === true)
+            legacyMojoBox.checked = true;
+        if (reply.enableLegacyPdk === true)
+            legacyPdkBox.checked = true;
     }
 
     // On a short screen (the Q25) the words and the accounts button do not
@@ -135,8 +169,7 @@ BasePage {
             }
 
             // Proprietary, closed-source add-ons: off by default, each
-            // downloaded from its maker when next online, not shipped by LuneOS.
-            // (HP Palm Mojo and the PDK frameworks will join Widevine here.)
+            // downloaded when next online, never shipped by LuneOS.
             Text {
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -150,7 +183,7 @@ BasePage {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 wrapMode: Text.Wrap
-                text: "Optional closed-source extras, downloaded from their makers when you are next online. Your use of them is subject to their makers' terms."
+                text: "Optional closed-source extras, downloaded when you are next online, not part of LuneOS. Your use of them is subject to their makers' terms."
                 color: "#cccccc"
                 font.pixelSize: FontUtils.sizeToPixels("small")
             }
@@ -161,6 +194,28 @@ BasePage {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 text: "Streaming DRM (Widevine) - Netflix, Prime Video and the like, on 64-bit ARM"
+            }
+
+            // mojo-framework-install (legacy-compat) watches enableLegacyMojo,
+            // asks once more and downloads HP Palm's Mojo frameworks to
+            // /var/lib/mojo-framework.
+            ChoiceBox {
+                id: legacyMojoBox
+                objectName: "enableLegacyMojo"
+                anchors.left: parent.left
+                anchors.right: parent.right
+                text: "Classic webOS apps (Mojo) - HP Palm's app frameworks, so apps made for webOS 1 and 2 run"
+            }
+
+            // pdk-install (pdk-luneos) watches enableLegacyPdk, asks once
+            // more and downloads HP Palm's libraries and fonts with the rest
+            // of the runtime to /var/lib/pdk.
+            ChoiceBox {
+                id: legacyPdkBox
+                objectName: "enableLegacyPdk"
+                anchors.left: parent.left
+                anchors.right: parent.right
+                text: "Legacy webOS games (PDK) - HP Palm's libraries and fonts, so games made for the Pre and the TouchPad run"
             }
         }
     }

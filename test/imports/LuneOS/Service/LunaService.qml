@@ -9,6 +9,12 @@ import QtQuick 2.6
 QtObject {
     property string name
     property bool usePrivateBus: false
+    // As luneos-components' LunaService: plain properties, not signals, so that
+    // NetworkIdCountryMapper (on the locale page) loads against this stand-in.
+    property string service
+    property string method
+    property var onResponse
+    property var onError
 
     property var calls: []
     // Subscriptions other than findnetworks, apart from calls: {uri, args, onReply, onCallFailed, cancelled}.
