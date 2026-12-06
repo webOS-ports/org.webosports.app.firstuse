@@ -529,12 +529,12 @@ TestCase {
         verify(restore !== null && accounts !== null);
         // Nothing is opened afterwards unless asked for.
         verify(!restore.checked && !accounts.checked);
-        // Nor is anything proprietary downloaded.
+        // The proprietary extras come up ticked, offered on by default.
         var widevine = findChild(p, "enableWidevine");
         var legacyMojo = findChild(p, "enableLegacyMojo");
         var legacyPdk = findChild(p, "enableLegacyPdk");
         verify(widevine !== null && legacyMojo !== null && legacyPdk !== null);
-        verify(!widevine.checked && !legacyMojo.checked && !legacyPdk.checked);
+        verify(widevine.checked && legacyMojo.checked && legacyPdk.checked);
         [[restore, "the restore choice"], [accounts, "the accounts choice"],
          [widevine, "the Widevine choice"], [legacyMojo, "the classic apps choice"],
          [legacyPdk, "the legacy games choice"]].forEach(function(w) {
@@ -557,10 +557,20 @@ TestCase {
                                            [legacyPdk, "the legacy games choice"]]);
         shot("15-finished-end");
 
-        // The legacy games choice is saved for pdk-install; Widevine and the
-        // classic apps are left off.
-        mouseClick(legacyPdk);
-        verify(legacyPdk.checked, "the legacy games choice did not take a tap");
+        // The legacy games choice is left ticked and saved for pdk-install;
+        // Widevine and the classic apps are unticked, so each box's state is
+        // saved whether it was left on or cleared.
+        verify(legacyPdk.checked, "the legacy games choice did not come up ticked");
+        finishedFlick.contentY = Math.max(0, Math.min(widevine.mapToItem(finishedFlick.contentItem, 0, 0).y,
+                                                      finishedFlick.contentHeight - finishedFlick.height));
+        waitForRendering(finishedFlick);
+        mouseClick(widevine);
+        verify(!widevine.checked, "the Widevine choice did not untick");
+        finishedFlick.contentY = Math.max(0, Math.min(legacyMojo.mapToItem(finishedFlick.contentItem, 0, 0).y,
+                                                      finishedFlick.contentHeight - finishedFlick.height));
+        waitForRendering(finishedFlick);
+        mouseClick(legacyMojo);
+        verify(!legacyMojo.checked, "the classic apps choice did not untick");
 
         // Asking for a restore, and nothing else, hands that to
         // LunaAppManager before first use is marked done. Done! ends the

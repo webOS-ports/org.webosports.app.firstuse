@@ -22,10 +22,11 @@ import QtTest
 import "../qml"
 
 /*
- * The last step's proprietary choices start out as stored, so that running
- * First Use again shows them and "Done!" does not turn them off. Against
- * test/imports' LunaService, which lets the test answer as systemservice
- * would. Run with test/run-tests.sh.
+ * The last step's proprietary choices start out ticked, and a stored choice
+ * only ever unticks one - so running First Use again still shows a box the
+ * owner turned off, and "Done!" does not turn it back on. Against test/imports'
+ * LunaService, which lets the test answer as systemservice would. Run with
+ * test/run-tests.sh.
  */
 Item {
     id: root
@@ -75,35 +76,37 @@ Item {
             luna.reply(calls[0], reply);
         }
 
-        function test_offUntilTheStoredChoicesSayOtherwise() {
-            verify(!page.enableWidevine);
-            verify(!page.enableLegacyMojo);
-            verify(!page.enableLegacyPdk);
+        function test_onUntilTheStoredChoicesSayOtherwise() {
+            verify(page.enableWidevine);
+            verify(page.enableLegacyMojo);
+            verify(page.enableLegacyPdk);
         }
 
-        function test_storedChoicesAreTicked() {
-            answer({ returnValue: true, enableWidevineCdm: true, enableLegacyPdk: true });
-            verify(page.enableWidevine, "Widevine, chosen before, is unticked");
-            verify(!page.enableLegacyMojo);
-            verify(page.enableLegacyPdk, "the PDK runtime, chosen before, is unticked");
+        function test_aStoredOffChoiceUnticks() {
+            answer({ returnValue: true, enableWidevineCdm: false, enableLegacyPdk: false });
+            verify(!page.enableWidevine, "Widevine, turned off before, is ticked");
+            verify(page.enableLegacyMojo, "the classic apps, not stored, were unticked");
+            verify(!page.enableLegacyPdk, "the PDK runtime, turned off before, is ticked");
         }
 
-        function test_storedOffStaysOff() {
-            answer({ returnValue: true, enableWidevineCdm: false, enableLegacyMojo: false, enableLegacyPdk: false });
-            verify(!page.enableWidevine);
-            verify(!page.enableLegacyMojo);
-            verify(!page.enableLegacyPdk);
+        function test_aStoredOnChoiceStaysOn() {
+            answer({ returnValue: true, enableWidevineCdm: true, enableLegacyMojo: true, enableLegacyPdk: true });
+            verify(page.enableWidevine);
+            verify(page.enableLegacyMojo);
+            verify(page.enableLegacyPdk);
         }
 
-        function test_aBoxTickedBeforeTheReplyStaysTicked() {
-            page.enableLegacyMojo = true;
-            answer({ returnValue: true, enableLegacyMojo: false });
-            verify(page.enableLegacyMojo, "the reply unticked what the owner ticked");
+        function test_aBoxUntickedBeforeTheReplyStaysUnticked() {
+            page.enableLegacyMojo = false;
+            answer({ returnValue: true, enableLegacyMojo: true });
+            verify(!page.enableLegacyMojo, "the reply reticked what the owner unticked");
         }
 
         function test_aFailedReplyChangesNothing() {
             answer({ returnValue: false, errorText: "no" });
-            verify(!page.enableWidevine);
+            verify(page.enableWidevine);
+            verify(page.enableLegacyMojo);
+            verify(page.enableLegacyPdk);
             luna.calls = [];
         }
     }

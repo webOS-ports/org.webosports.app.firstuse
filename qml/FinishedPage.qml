@@ -52,9 +52,11 @@ BasePage {
         usePrivateBus: true
     }
 
-    // Ticked as stored, so that running First Use again shows what was chosen
-    // before - and "Done!", which saves every box, does not turn it off. Only
-    // ever ticks: a box the owner ticked before the reply came stays ticked.
+    // Ticked by default, so the extras are offered on. The stored choices are
+    // read so that running First Use again shows a box the owner turned off -
+    // "Done!" saves every box, and without this it would turn it back on. Only
+    // ever unticks: a box the owner unticked before the reply came stays off,
+    // and a box left on is only cleared when the owner's stored choice was off.
     Component.onCompleted: service.call("luna://com.palm.systemservice/getPreferences",
                                         JSON.stringify({ keys: ["enableWidevineCdm", "enableLegacyMojo", "enableLegacyPdk"] }),
                                         storedChoices, function() { })
@@ -68,12 +70,12 @@ BasePage {
         }
         if (!reply || reply.returnValue !== true)
             return;
-        if (reply.enableWidevineCdm === true)
-            widevineBox.checked = true;
-        if (reply.enableLegacyMojo === true)
-            legacyMojoBox.checked = true;
-        if (reply.enableLegacyPdk === true)
-            legacyPdkBox.checked = true;
+        if (reply.enableWidevineCdm === false)
+            widevineBox.checked = false;
+        if (reply.enableLegacyMojo === false)
+            legacyMojoBox.checked = false;
+        if (reply.enableLegacyPdk === false)
+            legacyPdkBox.checked = false;
     }
 
     // On a short screen (the Q25) the words and the accounts button do not
@@ -168,7 +170,7 @@ BasePage {
                 height: Units.gu(2)
             }
 
-            // Proprietary, closed-source add-ons: off by default, each
+            // Proprietary, closed-source add-ons: ticked by default, each
             // downloaded when next online, never shipped by LuneOS.
             Text {
                 anchors.left: parent.left
@@ -191,6 +193,7 @@ BasePage {
             ChoiceBox {
                 id: widevineBox
                 objectName: "enableWidevine"
+                checked: true
                 anchors.left: parent.left
                 anchors.right: parent.right
                 text: "Streaming DRM (Widevine) - Netflix, Prime Video and the like, on 64-bit ARM"
@@ -202,6 +205,7 @@ BasePage {
             ChoiceBox {
                 id: legacyMojoBox
                 objectName: "enableLegacyMojo"
+                checked: true
                 anchors.left: parent.left
                 anchors.right: parent.right
                 text: "Classic webOS apps (Mojo) - HP Palm's app frameworks, so apps made for webOS 1 and 2 run"
@@ -213,6 +217,7 @@ BasePage {
             ChoiceBox {
                 id: legacyPdkBox
                 objectName: "enableLegacyPdk"
+                checked: true
                 anchors.left: parent.left
                 anchors.right: parent.right
                 text: "Legacy webOS games (PDK) - HP Palm's libraries and fonts, so games made for the Pre and the TouchPad run"
