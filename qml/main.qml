@@ -178,11 +178,15 @@ WebOSWindow {
                 var last = pageStack.currentItem;
                 // Proprietary opt-ins: persist them as system preferences so the
                 // device provisions them after setup (the Widevine CDM installer
-                // watches enableWidevineCdm and fetches it from Google on opt-in).
+                // watches enableWidevineCdm and fetches it from Google on opt-in;
+                // mojo-framework-install watches enableLegacyMojo for HP Palm's Mojo
+                // and pdk-install enableLegacyPdk for the PDK games runtime).
                 service.call("luna://com.palm.systemservice/setPreferences",
-                             JSON.stringify({ enableWidevineCdm: last.enableWidevine === true }),
+                             JSON.stringify({ enableWidevineCdm: last.enableWidevine === true,
+                                              enableLegacyMojo: last.enableLegacyMojo === true,
+                                              enableLegacyPdk: last.enableLegacyPdk === true }),
                              function (message) {},
-                             function (message) { console.log("setPreferences(enableWidevineCdm) failed: " + message.payload); });
+                             function (message) { console.log("setPreferences(proprietary opt-ins) failed: " + message.payload); });
                 FirstUseUtils.handOff(last.restoreAfterSetup === true, last.accountsAfterSetup === true);
                 FirstUseUtils.markFirstUseDone();
                 window.finish();

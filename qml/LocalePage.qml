@@ -23,6 +23,8 @@ import LuneOS.Service 1.0
 import LunaNext.Common 0.1
 import firstuse 1.0
 
+import "js/TimeFormat.js" as TimeFormat
+
 BasePage {
     id: localePage
 
@@ -39,6 +41,7 @@ BasePage {
 	
     LunaService {
         id: service
+        objectName: "localeService"
         name: "org.webosports.app.firstuse"
         usePrivateBus: true
     }
@@ -64,6 +67,13 @@ BasePage {
                 }
             }
         };
+        //A different locale brings its own clock: 24 hours for most of the world,
+        //12 for the United States and the like. Only when the locale really
+        //changes, so that a format chosen for the current one is kept.
+        if (currentLocale === null || currentLocale.languageCode !== languageCode ||
+                currentLocale.countryCode !== countryCode) {
+            request.timeFormat = TimeFormat.forLocale(languageCode, countryCode);
+        }
 
         service.call("luna://com.palm.systemservice/setPreferences", JSON.stringify(request), function () {setPreferencesSuccess(request);}, setPreferencesFailure);
 

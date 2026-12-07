@@ -47,6 +47,7 @@ BasePage {
     property int goOnAfterMs: 1500
 
     readonly property string authenticateUri: "luna://com.palm.accountservices/authenticateAccount"
+    readonly property string tokenUri: "luna://com.palm.accountservices/getAccountToken"
     readonly property string unavailableText: Account.UNAVAILABLE
 
     LunaService {
@@ -131,6 +132,25 @@ BasePage {
         showError(Account.SENTENCES[Account.NO_SERVICE], Account.NO_SERVICE);
     }
 
+    // Signed in already - on an earlier run of First Use, or in Accounts: the
+    // service keeps the account it signed in with. Show that instead of the
+    // sign-in fields. Setup does not go on by itself here: the owner came to
+    // this step and Next takes them on.
+    Component.onCompleted: service.call(tokenUri, "{}", tokenReply, function() { })
+
+    function tokenReply(message) {
+        var reply = Account.parse(message);
+        if (!reply || reply.returnValue !== true || signedInAs !== "" || busy)
+            return;
+        var name = String(reply.accountUsername || reply.accountAlias || "");
+        if (name === "")
+            return;
+        signedInAs = name;
+        status.isError = false;
+        status.code = "";
+        status.text = "Signed in as " + name + ".";
+    }
+
     // Signed in, here or on the new account's page: say so, then go on.
     function signedIn(name, made) {
         signedInAs = name;
@@ -172,7 +192,9 @@ BasePage {
                 objectName: "accountIntro"
                 width: parent.width
                 wrapMode: Text.Wrap
-                text: "Sign in with your Community Account to use it on this device, or skip this and sign in later from Accounts."
+                text: signedInAs === ""
+                      ? "Sign in with your Community Account to use it on this device, or skip this and sign in later from Accounts."
+                      : "This device uses your Community Account. You can manage it, or sign out, in Accounts."
                 color: "white"
                 font.pixelSize: FontUtils.sizeToPixels("medium")
             }
@@ -180,6 +202,7 @@ BasePage {
             TextField {
                 id: email
                 objectName: "accountEmail"
+                visible: signedInAs === ""
                 width: parent.width
                 height: Units.gu(4)
                 font.pixelSize: FontUtils.sizeToPixels("medium")
@@ -192,6 +215,7 @@ BasePage {
             TextField {
                 id: password
                 objectName: "accountPassword"
+                visible: signedInAs === ""
                 width: parent.width
                 height: Units.gu(4)
                 font.pixelSize: FontUtils.sizeToPixels("medium")

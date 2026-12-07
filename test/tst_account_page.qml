@@ -61,6 +61,7 @@ Item {
         readonly property string uri: "luna://com.palm.accountservices/authenticateAccount"
         readonly property string createUri: "luna://com.palm.accountservices/createNovaAccount"
         readonly property string termsUri: "luna://com.palm.accountservices/getTermsAndConditions"
+        readonly property string tokenUri: "luna://com.palm.accountservices/getAccountToken"
         readonly property string someTerms: "Terms of Service\n\n1. Your account\n\n<b>not bold</b>"
 
         property var page: null
@@ -110,6 +111,11 @@ Item {
             child("accountPassword").text = password;
         }
 
+        // Every call but the stored-account query the page makes as it opens.
+        function callsBesidesToken(l) {
+            return l.calls.filter(function(c) { return c.uri !== tokenUri; });
+        }
+
         // Fill in, tap Sign in, and return the call it sent.
         function signIn() {
             fill("  member@example.org ", "s3cret");
@@ -123,8 +129,51 @@ Item {
         function test_skippingIsTheDefault() {
             compare(page.forwardButtonText, "Skip");
             compare(child("accountPassword").echoMode, TextInput.Password);
-            compare(luna.calls.length, 0, "the page called something on its own");
+            compare(callsBesidesToken(luna).length, 0, "the page called something on its own");
             verify(!child("accountStatus").visible);
+        }
+
+        // ---- signed in already ----
+
+        function answerToken(reply) {
+            var calls = luna.callsTo(tokenUri);
+            compare(calls.length, 1, "the stored account was not asked for");
+            luna.reply(calls[0], reply);
+        }
+
+        function test_anAccountSignedInBeforeIsShownNotTheFields() {
+            answerToken({ returnValue: true, accountAlias: "member@example.org", accountUsername: "Member",
+                          accountState: "ACTIVE", token: "t" });
+            compare(page.signedInAs, "Member");
+            compare(page.forwardButtonText, "Next");
+            compare(statusOf(page, "accountStatus").text, "Signed in as Member.");
+            verify(!child("accountEmail").visible, "the sign-in fields are still shown");
+            verify(!child("accountSignIn").visible);
+            verify(child("accountIntro").text.indexOf("This device uses your Community Account") === 0,
+                   "the intro still asks to sign in");
+            wait(page.goOnAfterMs * 3);
+            compare(pageStack.nextCount, 0, "setup went on by itself");
+        }
+
+        function test_theAddressWhenThereIsNoUsername() {
+            answerToken({ returnValue: true, accountAlias: "member@example.org", token: "t" });
+            compare(page.signedInAs, "member@example.org");
+        }
+
+        function test_noStoredAccountLeavesTheFields() {
+            answerToken({ returnValue: false, errorCode: "NO_ACCOUNT", errorText: "not signed in" });
+            compare(page.signedInAs, "");
+            compare(page.forwardButtonText, "Skip");
+            verify(child("accountEmail").visible);
+            verify(!child("accountStatus").visible, "a refusal was shown for not being signed in");
+        }
+
+        function test_aSignInUnderWayIsNotOverruled() {
+            var call = signIn();
+            answerToken({ returnValue: true, accountAlias: "old@example.org", accountUsername: "Old", token: "t" });
+            compare(page.signedInAs, "", "the stored account replaced the sign-in under way");
+            luna.reply(call, { returnValue: true, username: "Member" });
+            compare(page.signedInAs, "Member");
         }
 
         function test_signInSendsTheTrimmedAddressAndForgetsThePassword() {
@@ -313,7 +362,7 @@ Item {
             openCreate();
             compare(child("createEmail", made).text, "new@example.org");
             verify(!made.forwardButtonVisible, "it has a forward button");
-            compare(luna.calls.length, 0, "the Account page called something");
+            compare(callsBesidesToken(luna).length, 0, "the Account page called something");
             // Back goes back to the Account page, not a First Use step back.
             made.backClicked();
             compare(pageStack.depth, 1);
