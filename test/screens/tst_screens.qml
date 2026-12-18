@@ -533,11 +533,12 @@ TestCase {
         var widevine = findChild(p, "enableWidevine");
         var legacyMojo = findChild(p, "enableLegacyMojo");
         var legacyPdk = findChild(p, "enableLegacyPdk");
-        verify(widevine !== null && legacyMojo !== null && legacyPdk !== null);
-        verify(widevine.checked && legacyMojo.checked && legacyPdk.checked);
+        var legacyClassic = findChild(p, "enableLegacyClassic");
+        verify(widevine !== null && legacyMojo !== null && legacyPdk !== null && legacyClassic !== null);
+        verify(widevine.checked && legacyMojo.checked && legacyPdk.checked && legacyClassic.checked);
         [[restore, "the restore choice"], [accounts, "the accounts choice"],
          [widevine, "the Widevine choice"], [legacyMojo, "the classic apps choice"],
-         [legacyPdk, "the legacy games choice"]].forEach(function(w) {
+         [legacyPdk, "the legacy games choice"], [legacyClassic, "the Palm OS choice"]].forEach(function(w) {
             // Read whole, and light on the dark page. (On screen once
             // scrolled to, below.)
             expect(w[0].contentItem.width > 0 && w[0].contentItem.height > 0, w[1] + " has no size");
@@ -554,7 +555,8 @@ TestCase {
                                            [later, "the closing words"],
                                            [widevine, "the Widevine choice"],
                                            [legacyMojo, "the classic apps choice"],
-                                           [legacyPdk, "the legacy games choice"]]);
+                                           [legacyPdk, "the legacy games choice"],
+                                           [legacyClassic, "the Palm OS choice"]]);
         shot("15-finished-end");
 
         // The legacy games choice is left ticked and saved for pdk-install;
@@ -587,6 +589,7 @@ TestCase {
         compare(handed.accounts, false);
         verify(handed.beforeDone, "handed off after first use was marked done");
         compare(preference("enableLegacyPdk"), true);
+        compare(preference("enableLegacyClassic"), true);
         compare(preference("enableWidevineCdm"), false);
         compare(preference("enableLegacyMojo"), false);
 

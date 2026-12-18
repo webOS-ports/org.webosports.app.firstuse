@@ -72,7 +72,8 @@ Item {
         function answer(reply) {
             var calls = luna.callsTo(getUri);
             compare(calls.length, 1, "the stored choices were not asked for");
-            compare(calls[0].args.keys.sort(), ["enableLegacyMojo", "enableLegacyPdk", "enableWidevineCdm"]);
+            compare(calls[0].args.keys.sort(),
+                    ["enableLegacyClassic", "enableLegacyMojo", "enableLegacyPdk", "enableWidevineCdm"]);
             luna.reply(calls[0], reply);
         }
 
@@ -80,6 +81,25 @@ Item {
             verify(page.enableWidevine);
             verify(page.enableLegacyMojo);
             verify(page.enableLegacyPdk);
+            verify(page.enableLegacyClassic);
+        }
+
+        function test_aStoredOffClassicUnticksItAlone() {
+            answer({ returnValue: true, enableLegacyClassic: false });
+            verify(!page.enableLegacyClassic, "Classic, turned off before, is ticked");
+            verify(page.enableLegacyPdk, "the PDK runtime, not stored, was unticked");
+        }
+
+        // Classic runs on the PDK runtime.
+        function test_classicGoesWithThePdkRuntime() {
+            var box = findChild(page, "enableLegacyClassic");
+            verify(box !== null && box.enabled);
+            page.enableLegacyPdk = false;
+            verify(!page.enableLegacyClassic, "Classic stayed ticked without the PDK runtime");
+            verify(!box.enabled, "Classic can be ticked without the PDK runtime");
+            page.enableLegacyPdk = true;
+            verify(box.enabled);
+            verify(!page.enableLegacyClassic, "Classic ticked itself");
         }
 
         function test_aStoredOffChoiceUnticks() {
@@ -87,6 +107,7 @@ Item {
             verify(!page.enableWidevine, "Widevine, turned off before, is ticked");
             verify(page.enableLegacyMojo, "the classic apps, not stored, were unticked");
             verify(!page.enableLegacyPdk, "the PDK runtime, turned off before, is ticked");
+            verify(!page.enableLegacyClassic, "Classic is ticked without the PDK runtime");
         }
 
         function test_aStoredOnChoiceStaysOn() {

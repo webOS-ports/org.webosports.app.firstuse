@@ -39,6 +39,7 @@ BasePage {
     property alias enableWidevine: widevineBox.checked
     property alias enableLegacyMojo: legacyMojoBox.checked
     property alias enableLegacyPdk: legacyPdkBox.checked
+    property alias enableLegacyClassic: legacyClassicBox.checked
 
     AppLauncher {
         id: launcher
@@ -58,7 +59,8 @@ BasePage {
     // ever unticks: a box the owner unticked before the reply came stays off,
     // and a box left on is only cleared when the owner's stored choice was off.
     Component.onCompleted: service.call("luna://com.palm.systemservice/getPreferences",
-                                        JSON.stringify({ keys: ["enableWidevineCdm", "enableLegacyMojo", "enableLegacyPdk"] }),
+                                        JSON.stringify({ keys: ["enableWidevineCdm", "enableLegacyMojo", "enableLegacyPdk",
+                                                                "enableLegacyClassic"] }),
                                         storedChoices, function() { })
 
     function storedChoices(message) {
@@ -76,6 +78,8 @@ BasePage {
             legacyMojoBox.checked = false;
         if (reply.enableLegacyPdk === false)
             legacyPdkBox.checked = false;
+        if (reply.enableLegacyClassic === false)
+            legacyClassicBox.checked = false;
     }
 
     // On a short screen (the Q25) the words and the accounts button do not
@@ -221,6 +225,21 @@ BasePage {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 text: "Legacy webOS games (PDK) - HP Palm's libraries and fonts, so games made for the Pre and the TouchPad run"
+                // Classic runs on this runtime: without it, it is not offered.
+                onCheckedChanged: if (!checked) legacyClassicBox.checked = false
+            }
+
+            // classic-install (pdk-luneos) watches enableLegacyClassic, asks
+            // once more and installs Classic: MotionApps' engine and Palm
+            // OS's ROM in a card of the PDK runtime, which it waits for.
+            ChoiceBox {
+                id: legacyClassicBox
+                objectName: "enableLegacyClassic"
+                checked: true
+                enabled: legacyPdkBox.checked
+                anchors.left: parent.left
+                anchors.right: parent.right
+                text: "Palm OS apps (Classic) - MotionApps' Classic and Palm OS, so apps made for Palm handhelds run; needs the legacy webOS games support"
             }
         }
     }
