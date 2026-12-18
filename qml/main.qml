@@ -180,11 +180,13 @@ WebOSWindow {
                 // device provisions them after setup (the Widevine CDM installer
                 // watches enableWidevineCdm and fetches it from Google on opt-in;
                 // mojo-framework-install watches enableLegacyMojo for HP Palm's Mojo
-                // and pdk-install enableLegacyPdk for the PDK games runtime).
+                // pdk-install enableLegacyPdk for the PDK games runtime and
+                // classic-install enableLegacyClassic for Palm OS apps).
                 service.call("luna://com.palm.systemservice/setPreferences",
                              JSON.stringify({ enableWidevineCdm: last.enableWidevine === true,
                                               enableLegacyMojo: last.enableLegacyMojo === true,
-                                              enableLegacyPdk: last.enableLegacyPdk === true }),
+                                              enableLegacyPdk: last.enableLegacyPdk === true,
+                                              enableLegacyClassic: last.enableLegacyClassic === true }),
                              function (message) {},
                              function (message) { console.log("setPreferences(proprietary opt-ins) failed: " + message.payload); });
                 FirstUseUtils.handOff(last.restoreAfterSetup === true, last.accountsAfterSetup === true);
